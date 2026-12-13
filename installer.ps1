@@ -20,31 +20,52 @@ Write-Host "2/5 config.json..." -ForegroundColor Cyan
 if (-not (Test-Path "config.json")) { Copy-Item "config\config.example.json" "config.json" } else { Write-Host "   config.json existe déjà : inchangé." }
 
 Write-Host "3/5 Macro Word..." -ForegroundColor Cyan
-$bas = Join-Path $env:TEMP "ImprimanteRemarkable.bas"
-# VBA lit les modules en ANSI : on convertit depuis l'UTF-8 du dépôt
+# Module prêt à importer, gardé dans word\ (VBA lit les modules en ANSI : on convertit depuis l'UTF-8 du dépôt)
+$bas = Join-Path $root "word\ImprimanteRemarkable-a-importer.bas"
 $src = (Get-Content "word\ImprimanteRemarkable.bas" -Raw -Encoding UTF8).Replace("__RACINE__", $root)
 [IO.File]::WriteAllText($bas, $src, [Text.Encoding]::GetEncoding(1252))
 $key = "HKCU:\Software\Microsoft\Office\16.0\Word\Security"
 if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
 $old = (Get-ItemProperty $key -Name AccessVBOM -ErrorAction SilentlyContinue).AccessVBOM
 Set-ItemProperty $key -Name AccessVBOM -Value 1 -Type DWord   # le temps d'importer le module, puis rétabli
+$policy = (Get-ItemProperty "HKCU:\Software\Policies\Microsoft\Office\16.0\Word\Security" -Name AccessVBOM -ErrorAction SilentlyContinue).AccessVBOM
+$imported = $false
 $word = New-Object -ComObject Word.Application
 try {
   $nt = $word.NormalTemplate
-  $proj = $nt.VBProject
-  foreach ($c in @($proj.VBComponents)) { if ($c.Name -eq "ImprimanteRemarkable") { $proj.VBComponents.Remove($c) } }
-  $null = $proj.VBComponents.Import($bas)
+  $proj = $null
+  try { $proj = $nt.VBProject } catch {}
+  if ($proj) {
+    foreach ($c in @($proj.VBComponents)) { if ($c.Name -eq "ImprimanteRemarkable") { $proj.VBComponents.Remove($c) } }
+    $null = $proj.VBComponents.Import($bas)
+    $imported = $true
+    Write-Host "   Macro « ImprimerVersRemarkable » installée dans Normal.dotm." -ForegroundColor Green
+  }
+  # Raccourci Ctrl+Alt+Maj+R (wdKeyControl 512, wdKeyAlt 1024, wdKeyShift 256, R = 82 ; catégorie macro = 2).
+  # Ne marche que si la macro existe déjà : après un import à la main, relancer l'installeur pose le raccourci.
   $word.CustomizationContext = $nt
-  # Ctrl+Alt+Maj+R  (wdKeyControl 512, wdKeyAlt 1024, wdKeyShift 256, R = 82) ; catégorie macro = 2
-  $code = $word.BuildKeyCode(512, 1024, 256, 82)
-  $null = $word.KeyBindings.Add(2, "ImprimerVersRemarkable", $code)
-  $nt.Save()
-  Write-Host "   Macro « ImprimerVersRemarkable » installée dans Normal.dotm, raccourci Ctrl+Alt+Maj+R." -ForegroundColor Green
+  try {
+    $null = $word.KeyBindings.Add(2, "ImprimerVersRemarkable", $word.BuildKeyCode(512, 1024, 256, 82))
+    $nt.Save()
+    Write-Host "   Raccourci Ctrl+Alt+Maj+R en place." -ForegroundColor Green
+    $hasKey = $true
+  } catch { $hasKey = $false }
 } finally {
   $word.Quit([ref]0)
   [void][Runtime.InteropServices.Marshal]::ReleaseComObject($word)
   if ($null -eq $old) { Remove-ItemProperty $key -Name AccessVBOM -ErrorAction SilentlyContinue } else { Set-ItemProperty $key -Name AccessVBOM -Value $old -Type DWord }
-  Remove-Item $bas -ErrorAction SilentlyContinue
+}
+if (-not $imported -and -not $hasKey) {
+  Write-Host ""
+  if ($policy -eq 0) { Write-Host "   Windows bloque l'ajout automatique de macros (règle de votre organisation)." -ForegroundColor Yellow }
+  else { Write-Host "   Word refuse l'ajout automatique de la macro." -ForegroundColor Yellow }
+  Write-Host "   Import à la main (une fois) :" -ForegroundColor Yellow
+  Write-Host "     1. Ouvrez Word, puis Alt+F11 (éditeur Visual Basic)."
+  Write-Host "     2. À gauche, cliquez sur « Normal », puis Fichier > Importer un fichier..."
+  Write-Host "     3. Choisissez : $bas"
+  Write-Host "     4. Fermez l'éditeur, fermez Word (enregistrez Normal si Word le demande)."
+  Write-Host "     5. Relancez cet installeur : il posera le raccourci Ctrl+Alt+Maj+R."
+  Write-Host ""
 }
 
 Write-Host "4/5 Tablette..." -ForegroundColor Cyan

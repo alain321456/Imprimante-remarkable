@@ -20,6 +20,8 @@ powershell -ExecutionPolicy Bypass -File .\installer.ps1
 
 L'installeur crée l'environnement Python, ajoute la macro `ImprimerVersRemarkable` dans `Normal.dotm` avec le raccourci **Ctrl+Alt+Maj+R**, puis demande le dossier de l'agent de tâches pour réutiliser son jumelage (Entrée = nouveau jumelage avec le code à 8 caractères de <https://my.remarkable.com/device/desktop/connect>).
 
+Si Word ou une règle de l'organisation bloque l'ajout automatique de la macro, l'installeur l'indique et prépare `word\ImprimanteRemarkable-a-importer.bas` : dans Word, Alt+F11 › cliquer sur « Normal » › Fichier › Importer un fichier… › choisir ce fichier › fermer Word, puis relancer l'installeur (il pose alors le raccourci).
+
 Mise à jour : `git pull` dans ce dossier, puis relancer `installer.ps1` si la macro a changé (`config.json` et `data\` sont conservés).
 
 ### Bouton dans Word (facultatif)
