@@ -192,9 +192,9 @@ def line_rects(chars: list[Char]) -> list[tuple[float, float, float, float]]:
     return [(r[0] - 0.8, r[1] - 1.2, r[2] + 0.8, r[3] + 1.2) for r in rects]
 
 
-def word_to_pdf(p: Point, height: float) -> tuple[float, float]:
-    """Word gives the top of the line; aim at the middle of the first character."""
-    return p.x + p.size * 0.25, height - p.y - p.size * 0.55
+def word_to_pdf(p: Point, height: float, dx: float | None = None) -> tuple[float, float]:
+    """Word gives the left edge of the character and the top of its line; aim inside the character."""
+    return p.x + (p.size * 0.25 if dx is None else dx), height - p.y - p.size * 0.55
 
 
 # ---------------------------------------------------------------------------------------------------------------- marks
@@ -252,7 +252,7 @@ def compute_marks(pdf: pdfium.PdfDocument, comments: list[Comment]) -> dict[int,
                 continue
             k0 = nearest(chars, sx, sy) if pg == s.page else 0
             if pg == e.page:
-                ex, ey = word_to_pdf(e, h)
+                ex, ey = word_to_pdf(e, h, dx=0.6)  # last character may be narrow (« . ») : stay just inside it
                 k1 = nearest(chars, ex, ey)
             else:
                 k1 = len(chars) - 1
