@@ -33,9 +33,10 @@ def settings() -> dict:
 
 
 def token_dir(cfg: dict) -> Path | None:
-    """Folder holding remarkable.json: the one configured, ours, or the one of agent-taches (same tablet, no new pairing)."""
+    """Folder holding remarkable.json: the one set in config.json (e.g. the agent-taches one: same tablet, no new pairing),
+    else data/."""
     candidates = [Path(cfg["jeton_remarkable"]).parent] if cfg.get("jeton_remarkable") else []
-    candidates += [DATA, ROOT.parent / "agent-taches" / "data"]
+    candidates.append(DATA)
     return next((d for d in candidates if (d / "remarkable.json").exists()), None)
 
 

@@ -9,10 +9,18 @@ Les pages gardent exactement le format, les marges et la mise en page du Word : 
 
 ## Installation (une fois)
 
-1. Fermez Word.
-2. Dans ce dossier : `powershell -ExecutionPolicy Bypass -File .\installer.ps1`
+Word fermé, dans PowerShell :
 
-L'installeur crée l'environnement Python, ajoute la macro `ImprimerVersRemarkable` dans `Normal.dotm` avec le raccourci **Ctrl+Alt+Maj+R**, puis reprend le jumelage de l'agent de tâches s'il existe (sinon il demande le code à 8 caractères de <https://my.remarkable.com/device/desktop/connect>).
+```powershell
+cd "C:\Users\ALVEI32\Outils perso"
+git clone https://github.com/alain321456/imprimante-remarkable.git "Imprimante remarkable"
+cd "Imprimante remarkable"
+powershell -ExecutionPolicy Bypass -File .\installer.ps1
+```
+
+L'installeur crée l'environnement Python, ajoute la macro `ImprimerVersRemarkable` dans `Normal.dotm` avec le raccourci **Ctrl+Alt+Maj+R**, puis demande le dossier de l'agent de tâches pour réutiliser son jumelage (Entrée = nouveau jumelage avec le code à 8 caractères de <https://my.remarkable.com/device/desktop/connect>).
+
+Mise à jour : `git pull` dans ce dossier, puis relancer `installer.ps1` si la macro a changé (`config.json` et `data\` sont conservés).
 
 ### Bouton dans Word (facultatif)
 
@@ -29,7 +37,7 @@ Ouvrez le document, appuyez sur **Ctrl+Alt+Maj+R** (ou cliquez sur le bouton). U
 | `dossier_remarkable` | `Révision Word` | Dossier de la tablette (créé s'il manque) ; vide = racine |
 | `inclure_resolus` | `true` | Montrer aussi les commentaires marqués « résolu » |
 | `garder_copies` | `true` | Garder le PDF envoyé et la position des commentaires dans `data\envois\` |
-| `jeton_remarkable` | vide | Chemin d'un autre `remarkable.json` (sinon : `data\` puis `..\agent-taches\data\`) |
+| `jeton_remarkable` | vide | Chemin du `remarkable.json` de l'agent de tâches, pour réutiliser son jumelage (sinon : `data\`) |
 
 ## En cas de problème
 

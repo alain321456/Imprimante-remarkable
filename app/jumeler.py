@@ -1,4 +1,4 @@
-"""Pair the tablet once (only needed if agent-taches is not already paired on this PC).
+"""Pair the tablet once (not needed if config.json points to the remarkable.json of agent-taches).
 
     .venv\\Scripts\\python -m app.jumeler
 """

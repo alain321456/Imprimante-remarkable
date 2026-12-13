@@ -48,9 +48,22 @@ try {
 }
 
 Write-Host "4/5 Tablette..." -ForegroundColor Cyan
-if (Test-Path "..\agent-taches\data\remarkable.json") { Write-Host "   Jumelage de l'agent de tâches réutilisé." -ForegroundColor Green }
+$cfg = Get-Content "config.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($cfg.jeton_remarkable -and (Test-Path $cfg.jeton_remarkable)) { Write-Host "   Jumelage existant utilisé : $($cfg.jeton_remarkable)" -ForegroundColor Green }
 elseif (Test-Path "data\remarkable.json") { Write-Host "   Déjà jumelée." }
-else { & .venv\Scripts\python.exe -m app.jumeler }
+else {
+  # l'agent de tâches est peut-être déjà jumelé : on réutilise son jeton plutôt que de jumeler à nouveau
+  $agent = Read-Host "   Dossier de l'agent de tâches (ex. C:\ToDo\Personal-projects\agent-taches), ou Entrée pour jumeler la tablette"
+  $jeton = if ($agent) { Join-Path $agent.Trim('"') "data\remarkable.json" } else { "" }
+  if ($jeton -and (Test-Path $jeton)) {
+    $cfg.jeton_remarkable = (Resolve-Path $jeton).Path
+    [IO.File]::WriteAllText((Join-Path $root "config.json"), ($cfg | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+    Write-Host "   Jumelage de l'agent de tâches réutilisé." -ForegroundColor Green
+  } else {
+    if ($agent) { Write-Host "   Pas de jumelage trouvé là : nouveau jumelage." -ForegroundColor Yellow }
+    & .venv\Scripts\python.exe -m app.jumeler
+  }
+}
 
 Write-Host "5/5 Tests..." -ForegroundColor Cyan
 & .venv\Scripts\python.exe -m pytest -q tests

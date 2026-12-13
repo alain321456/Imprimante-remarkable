@@ -1,4 +1,5 @@
-"""Send a PDF to the reMarkable cloud — copied from ../agent-taches/app/remarkable.py (keep both in step).
+"""Send a PDF to the reMarkable cloud — copied from agent-taches/app/remarkable.py
+(repo alain321456/Personal-projects; keep both in step).
 
 Original notes: send a PDF/EPUB to the reMarkable cloud (unofficial API, reverse-engineered; may break with a reMarkable update).
 
