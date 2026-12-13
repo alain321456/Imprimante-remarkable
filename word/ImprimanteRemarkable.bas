@@ -14,12 +14,14 @@ Public Sub ImprimerVersRemarkable()
     Set doc = ActiveDocument
     Set win = doc.ActiveWindow
 
+    Dim oldType As Long, oldMarkup As Long, oldRevView As Long, gotFilter As Boolean
+    oldType = win.View.Type
+    On Error GoTo Echec
+
     Dim job As String
     job = Environ$("LOCALAPPDATA") & "\ImprimanteRemarkable\travail\" & Format(Now, "yyyymmdd-hhnnss")
     CreerDossier job
 
-    Dim oldType As Long, oldMarkup As Long, oldRevView As Long, gotFilter As Boolean
-    oldType = win.View.Type
     On Error Resume Next
     oldMarkup = win.View.RevisionsFilter.Markup
     oldRevView = win.View.RevisionsFilter.View
@@ -164,11 +166,13 @@ Private Sub EcrireUtf8(chemin As String, texte As String)
 End Sub
 
 Private Sub CreerDossier(chemin As String)
-    Dim parts() As String, i As Long, p As String
+    ' FileSystemObject : Dir() ne voit pas les dossiers cachés (AppData), ce qui faisait échouer MkDir (erreur 75)
+    Dim fso As Object, parts() As String, i As Long, p As String
+    Set fso = CreateObject("Scripting.FileSystemObject")
     parts = Split(chemin, "\")
     p = parts(0)
     For i = 1 To UBound(parts)
         p = p & "\" & parts(i)
-        If Dir(p, vbDirectory) = "" Then MkDir p
+        If Not fso.FolderExists(p) Then fso.CreateFolder p
     Next i
 End Sub
