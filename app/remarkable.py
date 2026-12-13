@@ -294,17 +294,18 @@ class _Sync:
 
     def put_document(self, name: str, data: bytes, file_type: str, parent: str) -> str:
         did = str(uuid.uuid4())
+        n = _page_count(data) if file_type == "pdf" else 1
         now = str(int(datetime.now(timezone.utc).timestamp() * 1000))
         metadata = {"parent": parent, "pinned": False, "lastModified": now, "createdTime": now, "type": "DocumentType",
                     "visibleName": name, "lastOpened": "0", "lastOpenedPage": 0}
         content = {"coverPageNumber": -1, "documentMetadata": {}, "extraMetadata": {}, "lineHeight": -1, "margins": 125,
                    "orientation": "portrait", "fileType": file_type, "formatVersion": 1, "tags": [], "fontName": "",
                    "textAlignment": "justify", "textScale": 1, "zoomMode": "bestFit",
-                   # like rmapi-js: one fake page, the tablet recounts the pages when it opens the file
-                   "originalPageCount": 1, "pageCount": 1, "pageTags": [], "pages": [str(uuid.uuid4())],
-                   "redirectionPageMap": [0], "sizeInBytes": str(len(data))}
+                   # one entry per page: with a single fake page the tablet showed only the first page of a long PDF
+                   "originalPageCount": n, "pageCount": n, "pageTags": [], "pages": [str(uuid.uuid4()) for _ in range(n)],
+                   "redirectionPageMap": list(range(n)), "sizeInBytes": str(len(data))}
         files = [self.put_file(f"{did}.content", _js(content)), self.put_file(f"{did}.metadata", _js(metadata)),
-                 self.put_file(f"{did}.pagedata", b"\n"), self.put_file(f"{did}.{file_type}", data)]
+                 self.put_file(f"{did}.pagedata", b"Blank\n" * n), self.put_file(f"{did}.{file_type}", data)]
         self.publish(self.put_index(did, files))
         return did
 
@@ -347,6 +348,15 @@ def _write_cfg(data_dir: Path, cfg: dict) -> None:
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(cfg), encoding="utf-8")
     tmp.replace(p)
+
+
+def _page_count(data: bytes) -> int:
+    import io
+    from pypdf import PdfReader
+    try:
+        return max(1, len(PdfReader(io.BytesIO(data)).pages))
+    except Exception:  # noqa: BLE001 — unreadable: let the tablet sort it out
+        return 1
 
 
 def upload_to_folder(data_dir: Path, path: Path, name: str, folder: str, client: httpx.Client | None = None) -> str:

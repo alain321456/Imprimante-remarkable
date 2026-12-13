@@ -30,13 +30,13 @@ Fichier › Options › Barre d'outils Accès rapide › « Choisir les commande
 
 ## Utilisation
 
-Ouvrez le document, appuyez sur **Ctrl+Alt+Maj+R** (ou cliquez sur le bouton). Une fenêtre confirme l'envoi au bout de quelques secondes. Le document arrive dans le dossier **Révision Word** de la tablette, nommé `<document> · <date heure>`.
+Ouvrez le document, appuyez sur **Ctrl+Alt+Maj+R** (ou cliquez sur le bouton). Une fenêtre confirme l'envoi au bout de quelques secondes. Le document arrive à la racine de la tablette (« Mon reMarkable »), nommé `<document> · <date heure>`.
 
 ## Réglages (`config.json`)
 
 | Clé | Défaut | Rôle |
 |---|---|---|
-| `dossier_remarkable` | `Révision Word` | Dossier de la tablette (créé s'il manque) ; vide = racine |
+| `dossier_remarkable` | vide | Vide = racine de la tablette ; sinon nom d'un dossier (créé s'il manque) |
 | `inclure_resolus` | `true` | Montrer aussi les commentaires marqués « résolu » |
 | `garder_copies` | `true` | Garder le PDF envoyé et la position des commentaires dans `data\envois\` |
 | `jeton_remarkable` | vide | Chemin du `remarkable.json` de l'agent de tâches, pour réutiliser son jumelage (sinon : `data\`) |

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 log = logging.getLogger("imprimante")
 
-DEFAULTS = {"dossier_remarkable": "Révision Word", "inclure_resolus": True, "garder_copies": True, "jeton_remarkable": ""}
+DEFAULTS = {"dossier_remarkable": "", "inclure_resolus": True, "garder_copies": True, "jeton_remarkable": ""}
 
 
 def settings() -> dict:
