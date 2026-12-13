@@ -103,3 +103,17 @@ def test_pages_keep_word_size_and_layout(job):
         assert extra  # the only additions: the tags (number · initials), drawn over the text
     for i in range(len(dst)):
         assert dst[i].get_size() == src[0].get_size()  # comment pages too
+
+
+def test_highlight_is_under_the_text(job):
+    """Text pixels stay as dark as in the original: the yellow is drawn below, not over, the text."""
+    out = job / "out.pdf"
+    marquage.build(job / "document.pdf", job / "commentaires.json", out)
+    a = pdfium.PdfDocument(str(job / "document.pdf"))[0].render(scale=2).to_pil().convert("L")
+    b = pdfium.PdfDocument(str(out))[0].render(scale=2).to_pil().convert("L")
+    x0, x1 = int(x_of(0, "l'encéphale") * 2), int(x_of(0, "et") * 2) - 4
+    y0, y1 = int(line_top(0) * 2), int((line_top(0) + SIZE) * 2)
+    darkest = lambda im: im.crop((x0, y0, x1, y1)).getextrema()[0]
+    assert darkest(b) <= darkest(a) + 10
+    # and the highlight is there (background no longer white)
+    assert b.crop((x0, y0, x1, y1)).getextrema()[1] < 255

@@ -8,7 +8,7 @@ Input (written by the Word macro, see word/ImprimanteRemarkable.bas):
     page = physical page (1-based), x/y = points from the top-left corner of the page (Word's
     wdHorizontal/VerticalPositionRelativeToPage, top of the line), size = font size at that point.
 
-Output: one PDF. Original pages are untouched except for an overlay: the commented text is highlighted (pale yellow) and an orange
+Output: one PDF. Original pages are untouched except for an overlay: the commented text is highlighted in pale yellow, under the text (not dimming it), and an orange
 tag « number · initials of the author » sits at the end of the line where the comment starts, in the free space after the
 last word (the page size and layout stay those of Word; nothing is moved). After each page that has at
 least one comment, a page of the same size lists those comments one above the other (number, author, excerpt, text,
@@ -30,7 +30,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-HIGHLIGHT = Color(1.0, 0.88, 0.25, alpha=0.38)
+HIGHLIGHT = Color(1.0, 0.93, 0.55)  # opaque: drawn UNDER the text, which keeps its full contrast
 ORANGE = Color(0.93, 0.45, 0.05)
 GREY = Color(0.42, 0.42, 0.42)
 LIGHT = Color(0.80, 0.80, 0.80)
@@ -306,14 +306,22 @@ def _tag(cv: canvas.Canvas, x: float, y_mid: float, label: str) -> None:
     cv.drawString(x + 2.5, y0 + 2.2, label)
 
 
-def overlay_page(width: float, height: float, marks: list[Mark]) -> bytes:
+def underlay_page(width: float, height: float, marks: list[Mark]) -> bytes:
+    """Highlight of the commented text, merged UNDER the page content so the text is not dimmed."""
     buf = io.BytesIO()
     cv = canvas.Canvas(buf, pagesize=(width, height))
-    # highlight the commented text
     cv.setFillColor(HIGHLIGHT)
     for m in marks:
         for x0, y0, x1, y1 in m.rects:
             cv.rect(x0, y0, x1 - x0, y1 - y0, stroke=0, fill=1)
+    cv.save()
+    return buf.getvalue()
+
+
+def overlay_page(width: float, height: float, marks: list[Mark]) -> bytes:
+    """Tags (and carets), merged OVER the page content."""
+    buf = io.BytesIO()
+    cv = canvas.Canvas(buf, pagesize=(width, height))
     # tags at the end of the line where each comment starts; several on one line go side by side
     placed: list[tuple[float, float, float]] = []  # x0, x1, y
     for m in sorted((m for m in marks if m.line_end is not None), key=lambda m: m.n):
@@ -462,6 +470,7 @@ def build(pdf_in: Path, comments_json: Path, pdf_out: Path, include_resolved: bo
         w, h = float(page.mediabox.width), float(page.mediabox.height)
         added = writer.add_page(page)
         if marks.get(idx):
+            added.merge_page(PdfReader(io.BytesIO(underlay_page(w, h, marks[idx]))).pages[0], over=False)
             added.merge_page(PdfReader(io.BytesIO(overlay_page(w, h, marks[idx]))).pages[0])
         listed = by_page.get(idx, [])
         if idx == len(reader.pages) - 1:
